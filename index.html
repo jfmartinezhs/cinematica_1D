@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Cinemática 1D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Estilos personalizados para los sliders (rango) */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #22d3ee; /* Cian eléctrico */
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        
+        /* Animación de brillo para el auto */
+        .car-glow {
+            filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        utplBlue: '#003d79',
+                        utplGold: '#ffb81c',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-900 text-slate-200 min-h-screen p-4 md:p-8 font-sans selection:bg-cyan-500 selection:text-white">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- Encabezado -->
+        <header class="flex items-center justify-between pb-4 border-b border-slate-700">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">
+                    <i class="fa-solid fa-rocket mr-2 text-cyan-400"></i> Cinemática 1D
+                </h1>
+                <p class="text-slate-400 mt-1 text-sm md:text-base">Laboratorio Virtual de Movimiento Rectilíneo | Física Universitaria. Ing. Javier Martínez-Curipoma</p>
+            </div>
+            <div class="text-right hidden md:block">
+                <div class="text-2xl font-mono text-utplGold font-bold" id="timer-display">t = 0.00 s</div>
+            </div>
+        </header>
+
+        <div class="flex flex-col gap-6">
+            
+            <!-- Controles y Visualización -->
+            <div class="space-y-6">
+                
+                <!-- Pista de Simulación -->
+                <div class="glass-panel rounded-2xl p-6 relative overflow-hidden shadow-2xl">
+                    <div class="absolute top-4 right-4 md:hidden">
+                        <div class="text-xl font-mono text-utplGold font-bold" id="timer-display-mobile">t = 0.00 s</div>
+                    </div>
+                    <h2 class="text-xl font-semibold mb-8 text-slate-100"><i class="fa-solid fa-road text-slate-400 mr-2"></i> Pista de Pruebas</h2>
+                    
+                    <div class="relative h-32 w-full mt-4">
+                        <!-- El Auto -->
+                        <div id="car" class="absolute bottom-6 w-20 h-10 transition-transform duration-75 car-glow z-10" style="left: 0%; transform: translateX(-50%);">
+                            <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Chasis -->
+                                <path d="M 15 25 L 10 15 L 25 5 L 60 5 L 85 15 L 95 25 Z" fill="#22d3ee" />
+                                <path d="M 15 25 L 95 25 L 95 30 L 15 30 Z" fill="#0891b2" />
+                                <!-- Ventanas -->
+                                <path d="M 28 7 L 45 7 L 45 15 L 18 15 Z" fill="#0f172a" />
+                                <path d="M 48 7 L 58 7 L 76 15 L 48 15 Z" fill="#0f172a" />
+                                <!-- Llantas -->
+                                <circle cx="25" cy="30" r="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                                <circle cx="75" cy="30" r="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                                <circle cx="25" cy="30" r="3" fill="#cbd5e1" />
+                                <circle cx="75" cy="30" r="3" fill="#cbd5e1" />
+                            </svg>
+                        </div>
+                        
+                        <!-- Eje X -->
+                        <div class="absolute bottom-4 w-full h-1 bg-slate-500 rounded"></div>
+                        <div class="absolute bottom-0 w-full flex justify-between text-xs font-mono text-slate-400 px-2" style="transform: translateY(10px);">
+                            <span id="axis-0">0m</span>
+                            <span id="axis-1">25m</span>
+                            <span id="axis-2">50m</span>
+                            <span id="axis-3">75m</span>
+                            <span id="axis-4">100m</span>
+                        </div>
+                        <!-- Marcas del eje -->
+                        <div class="absolute bottom-4 w-full flex justify-between px-2">
+                            <div class="h-4 w-0.5 bg-cyan-500 shadow-[0_0_5px_#22d3ee]" id="mark-0"></div> <!-- Origen dinámico -->
+                            <div class="h-2 w-0.5 bg-slate-600"></div>
+                            <div class="h-3 w-0.5 bg-slate-400"></div>
+                            <div class="h-2 w-0.5 bg-slate-600"></div>
+                            <div class="h-3 w-0.5 bg-slate-400"></div>
+                            <div class="h-2 w-0.5 bg-slate-600"></div>
+                            <div class="h-3 w-0.5 bg-slate-400"></div>
+                            <div class="h-2 w-0.5 bg-slate-600"></div>
+                            <div class="h-3 w-0.5 bg-slate-400"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel de Controles -->
+                <div class="glass-panel rounded-2xl p-6 shadow-xl">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-slate-100"><i class="fa-solid fa-sliders text-utplGold mr-2"></i> Condiciones Iniciales</h2>
+                        <div class="flex space-x-3">
+                            <button id="btn-play" class="bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold w-12 h-12 rounded-full shadow-[0_0_15px_rgba(34,211,238,0.4)] transition-all transform hover:scale-105 flex items-center justify-center">
+                                <i class="fa-solid fa-play text-lg" id="icon-play"></i>
+                            </button>
+                            <button id="btn-reset" class="bg-slate-700 hover:bg-slate-600 text-white font-bold w-12 h-12 rounded-full transition-all flex items-center justify-center">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Posición -->
+                        <div class="space-y-2 bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm text-slate-300 font-medium">Posición (x₀)</label>
+                                <span class="text-cyan-400 font-mono font-bold" id="val-x0">0 m</span>
+                            </div>
+                            <input type="range" id="input-x0" min="0" max="100" value="0" step="1">
+                        </div>
+
+                        <!-- Velocidad -->
+                        <div class="space-y-2 bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm text-slate-300 font-medium">Velocidad (v₀)</label>
+                                <span class="text-green-400 font-mono font-bold" id="val-v0">0 m/s</span>
+                            </div>
+                            <input type="range" id="input-v0" min="-20" max="20" value="0" step="0.5">
+                        </div>
+
+                        <!-- Aceleración -->
+                        <div class="space-y-2 bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm text-slate-300 font-medium">Aceleración (a)</label>
+                                <span class="text-utplGold font-mono font-bold" id="val-a">0 m/s²</span>
+                            </div>
+                            <input type="range" id="input-a" min="-10" max="10" value="0" step="0.2">
+                        </div>
+                    </div>
+                    
+                    <!-- Ecuaciones Dinámicas -->
+                    <div class="mt-6 p-4 bg-slate-900/80 rounded-xl border border-slate-700 text-center font-mono text-sm overflow-x-auto">
+                        <span class="text-cyan-400">x(t)</span> = <span id="eq-x0">0</span> <span id="eq-v0">+ 0</span>t <span id="eq-a">+ 0</span>t² 
+                        <span class="mx-4 text-slate-600">|</span> 
+                        <span class="text-green-400">v(t)</span> = <span id="eq-v0-v">0</span> <span id="eq-a-v">+ 0</span>t
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Gráficas en la parte inferior -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="glass-panel rounded-2xl p-4 shadow-xl">
+                    <h3 class="text-sm font-semibold text-cyan-400 mb-2 text-center">Posición vs Tiempo</h3>
+                    <div class="h-40 w-full"><canvas id="chart-x"></canvas></div>
+                </div>
+                
+                <div class="glass-panel rounded-2xl p-4 shadow-xl">
+                    <h3 class="text-sm font-semibold text-green-400 mb-2 text-center">Velocidad vs Tiempo</h3>
+                    <div class="h-40 w-full"><canvas id="chart-v"></canvas></div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-4 shadow-xl">
+                    <h3 class="text-sm font-semibold text-utplGold mb-2 text-center">Aceleración vs Tiempo</h3>
+                    <div class="h-40 w-full"><canvas id="chart-a"></canvas></div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Variables de estado
+        let t = 0;
+        let x0 = 0;
+        let v0 = 0;
+        let a = 0;
+        let isPlaying = false;
+        let animationId = null;
+        let lastTime = 0;
+        let viewLeft = 0; // Inicio de la vista del eje X
+        
+        const MAX_TIME_HISTORY = 15; // Segundos a mostrar en la gráfica
+        const VIEW_WIDTH = 100; // Ancho visible de la pista en metros
+
+        // Referencias al DOM
+        const carEl = document.getElementById('car');
+        const inputX0 = document.getElementById('input-x0');
+        const inputV0 = document.getElementById('input-v0');
+        const inputA = document.getElementById('input-a');
+        
+        const valX0 = document.getElementById('val-x0');
+        const valV0 = document.getElementById('val-v0');
+        const valA = document.getElementById('val-a');
+        
+        const btnPlay = document.getElementById('btn-play');
+        const iconPlay = document.getElementById('icon-play');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const timerDisplay = document.getElementById('timer-display');
+        const timerDisplayMobile = document.getElementById('timer-display-mobile');
+
+        // Configuración común de Chart.js
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = 'monospace';
+        
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            scales: {
+                x: { 
+                    type: 'linear',
+                    min: 0, max: MAX_TIME_HISTORY,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    title: { display: true, text: 't (s)', color: '#64748b', font: {size: 10} }
+                },
+                y: { 
+                    grid: { color: 'rgba(255,255,255,0.1)' }
+                }
+            },
+            elements: {
+                point: { radius: 0 },
+                line: { borderWidth: 2, tension: 0.2 }
+            }
+        };
+
+        // Inicialización de Gráficas
+        const chartX = new Chart(document.getElementById('chart-x').getContext('2d'), {
+            type: 'line',
+            data: { datasets: [{ data: [], borderColor: '#22d3ee' }] },
+            options: { ...commonOptions, scales: { ...commonOptions.scales, y: { ...commonOptions.scales.y, min: 0, max: 100, title: { display: true, text: 'x (m)', color: '#64748b', font: {size: 10} } } } }
+        });
+
+        const chartV = new Chart(document.getElementById('chart-v').getContext('2d'), {
+            type: 'line',
+            data: { datasets: [{ data: [], borderColor: '#4ade80' }] },
+            options: { ...commonOptions, scales: { ...commonOptions.scales, y: { ...commonOptions.scales.y, min: -25, max: 25, title: { display: true, text: 'v (m/s)', color: '#64748b', font: {size: 10} } } } }
+        });
+
+        const chartA = new Chart(document.getElementById('chart-a').getContext('2d'), {
+            type: 'line',
+            data: { datasets: [{ data: [], borderColor: '#ffb81c' }] },
+            options: { ...commonOptions, scales: { ...commonOptions.scales, y: { ...commonOptions.scales.y, min: -12, max: 12, title: { display: true, text: 'a (m/s²)', color: '#64748b', font: {size: 10} } } } }
+        });
+
+        // Funciones de Formateo
+        function formatNumber(num) {
+            return num >= 0 ? `+ ${num.toFixed(1)}` : `- ${Math.abs(num).toFixed(1)}`;
+        }
+
+        // Actualizar visualización del eje
+        function updateAxisLabels() {
+            for (let i = 0; i <= 4; i++) {
+                const labelVal = viewLeft + (i * (VIEW_WIDTH / 4));
+                document.getElementById(`axis-${i}`).innerText = `${Math.round(labelVal)}m`;
+            }
+            // Efecto visual: si el origen no es 0, quitar el brillo del origen
+            const mark0 = document.getElementById('mark-0');
+            if(viewLeft > 0) {
+                mark0.classList.remove('bg-cyan-500', 'shadow-[0_0_5px_#22d3ee]', 'h-4');
+                mark0.classList.add('bg-slate-400', 'h-3');
+            } else {
+                mark0.classList.add('bg-cyan-500', 'shadow-[0_0_5px_#22d3ee]', 'h-4');
+                mark0.classList.remove('bg-slate-400', 'h-3');
+            }
+        }
+
+        // Actualizar UI desde Inputs
+        function readInputs() {
+            if(!isPlaying && t === 0) {
+                x0 = parseFloat(inputX0.value);
+                v0 = parseFloat(inputV0.value);
+                a = parseFloat(inputA.value);
+                
+                valX0.innerText = `${x0} m`;
+                valV0.innerText = `${v0} m/s`;
+                valA.innerText = `${a} m/s²`;
+                
+                // Actualizar Ecuaciones
+                document.getElementById('eq-x0').innerText = x0.toFixed(1);
+                document.getElementById('eq-v0').innerText = formatNumber(v0);
+                document.getElementById('eq-a').innerText = formatNumber(a/2);
+                
+                document.getElementById('eq-v0-v').innerText = v0.toFixed(1);
+                document.getElementById('eq-a-v').innerText = formatNumber(a);
+
+                viewLeft = 0; // Reiniciar vista al cambiar variables iniciales
+                updateAxisLabels();
+                updateCarPosition(x0);
+            }
+        }
+
+        function updateCarPosition(x) {
+            // Lógica de cámara: si el auto supera la mitad del ancho visible, la cámara lo sigue
+            if (x > viewLeft + (VIEW_WIDTH / 2)) {
+                viewLeft = x - (VIEW_WIDTH / 2);
+                updateAxisLabels();
+            } else if (x < viewLeft) {
+                // Si el auto va hacia atrás y se sale de la vista por la izquierda
+                viewLeft = Math.max(0, x - (VIEW_WIDTH / 10));
+                updateAxisLabels();
+            }
+
+            // Calcular porcentaje relativo a la vista actual
+            let percentage = ((x - viewLeft) / VIEW_WIDTH) * 100;
+            // Clamping visual suave
+            percentage = Math.max(-10, Math.min(110, percentage));
+            carEl.style.left = `${percentage}%`;
+        }
+
+        function updateCharts(currentTime, currentX, currentV, currentA) {
+            const dataX = chartX.data.datasets[0].data;
+            const dataV = chartV.data.datasets[0].data;
+            const dataA = chartA.data.datasets[0].data;
+
+            dataX.push({x: currentTime, y: currentX});
+            dataV.push({x: currentTime, y: currentV});
+            dataA.push({x: currentTime, y: currentA});
+
+            // Autoescalado dinámico del eje Y de Posición
+            if (currentX > chartX.options.scales.y.max - 10) {
+                chartX.options.scales.y.max = Math.ceil((currentX + 20) / 50) * 50;
+            }
+
+            // Autoescalado dinámico del eje Y de Velocidad
+            if (currentV > chartV.options.scales.y.max - 5) {
+                chartV.options.scales.y.max = Math.ceil((currentV + 10) / 25) * 25;
+            } else if (currentV < chartV.options.scales.y.min + 5) {
+                chartV.options.scales.y.min = Math.floor((currentV - 10) / 25) * 25;
+            }
+
+            // Auto-scroll del eje X
+            if (currentTime > MAX_TIME_HISTORY) {
+                const minTime = currentTime - MAX_TIME_HISTORY;
+                [chartX, chartV, chartA].forEach(chart => {
+                    chart.options.scales.x.min = minTime;
+                    chart.options.scales.x.max = currentTime;
+                    // Eliminar puntos viejos para ahorrar memoria
+                    while(chart.data.datasets[0].data.length > 0 && chart.data.datasets[0].data[0].x < minTime - 1) {
+                        chart.data.datasets[0].data.shift();
+                    }
+                });
+            }
+
+            chartX.update('none');
+            chartV.update('none');
+            chartA.update('none');
+        }
+
+        // Bucle de Simulación
+        function simulate(timestamp) {
+            if (!isPlaying) return;
+
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000; // a segundos
+            lastTime = timestamp;
+
+            t += dt;
+            
+            // Ecuaciones de Cinemática
+            const currentV = v0 + a * t;
+            const currentX = x0 + v0 * t + 0.5 * a * t * t;
+
+            // Actualizar vista
+            const timeStr = `t = ${t.toFixed(2)} s`;
+            timerDisplay.innerText = timeStr;
+            timerDisplayMobile.innerText = timeStr;
+
+            updateCarPosition(currentX);
+            updateCharts(t, currentX, currentV, a);
+
+            // Ya no detenemos si sale de los límites. La cámara lo sigue indefinidamente.
+
+            animationId = requestAnimationFrame(simulate);
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                // Bloquear inputs
+                inputX0.disabled = true;
+                inputX0.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                iconPlay.classList.remove('fa-play');
+                iconPlay.classList.add('fa-pause');
+                btnPlay.classList.replace('bg-cyan-500', 'bg-utplGold');
+                btnPlay.classList.replace('hover:bg-cyan-400', 'hover:bg-yellow-400');
+                
+                lastTime = 0;
+                animationId = requestAnimationFrame(simulate);
+            } else {
+                iconPlay.classList.remove('fa-pause');
+                iconPlay.classList.add('fa-play');
+                btnPlay.classList.replace('bg-utplGold', 'bg-cyan-500');
+                btnPlay.classList.replace('hover:bg-yellow-400', 'hover:bg-cyan-400');
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function resetSimulation() {
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+            
+            t = 0;
+            const timeStr = `t = 0.00 s`;
+            timerDisplay.innerText = timeStr;
+            timerDisplayMobile.innerText = timeStr;
+            
+            iconPlay.classList.remove('fa-pause');
+            iconPlay.classList.add('fa-play');
+            btnPlay.classList.replace('bg-utplGold', 'bg-cyan-500');
+            btnPlay.classList.replace('hover:bg-yellow-400', 'hover:bg-cyan-400');
+            
+            inputX0.disabled = false;
+            inputX0.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            viewLeft = 0;
+            updateAxisLabels();
+
+            // Limpiar gráficas
+            [chartX, chartV, chartA].forEach(chart => {
+                chart.data.datasets[0].data = [];
+                chart.options.scales.x.min = 0;
+                chart.options.scales.x.max = MAX_TIME_HISTORY;
+                if(chart === chartX) chart.options.scales.y.max = 100; // Restaurar escala Y de X
+                if(chart === chartV) {
+                    chart.options.scales.y.max = 25;  // Restaurar escala Y de V
+                    chart.options.scales.y.min = -25;
+                }
+                chart.update();
+            });
+
+            readInputs();
+        }
+
+        // Event Listeners
+        inputX0.addEventListener('input', readInputs);
+        inputV0.addEventListener('input', readInputs);
+        inputA.addEventListener('input', readInputs);
+        
+        btnPlay.addEventListener('click', togglePlay);
+        btnReset.addEventListener('click', resetSimulation);
+
+        // Inicializar
+        readInputs();
+        
+        // Efecto visual: Las ruedas giran si hay velocidad
+        setInterval(() => {
+            if(isPlaying) {
+                const currentV = v0 + a * t;
+                const wheels = document.querySelectorAll('circle[r="3"]');
+                const rotation = (currentV * 10 * t) % 360;
+                wheels.forEach(w => w.style.transform = `rotate(${rotation}deg)`);
+                wheels.forEach(w => w.style.transformOrigin = 'center');
+            }
+        }, 50);
+
+    </script>
+</body>
+</html>
